@@ -1,0 +1,23 @@
+{
+  "name": "bAcIami • Alo Bacı Hattı",
+  "short_name": "bAcIami",
+  "description": "Aleyna'ya özel doğum günü uygulaması • Alo Bacı Hattı",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140b1c",
+  "theme_color": "#140b1c",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
