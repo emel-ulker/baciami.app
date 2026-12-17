@@ -2634,10 +2634,14 @@
 
     .mem-grid-view {
       display: none;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: 108px;
+      align-content: start;
+      gap: 8px;
+      height: 55dvh;
       max-height: 55dvh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 2px;
     }
 
@@ -2646,7 +2650,9 @@
     }
 
     .mem-grid-thumb {
-      aspect-ratio: 1 / 1;
+      width: 100%;
+      height: 108px;
+      min-height: 108px;
       border-radius: 10px;
       overflow: hidden;
       background: #140b1c;
@@ -4212,9 +4218,9 @@
         <img id="chat-fallback-overthink" class="chat-stage-media chat-stage-fallback" data-asset="baciOverthink" alt="Overthink" />
         <img id="chat-fallback-hair" class="chat-stage-media chat-stage-fallback" data-asset="baciSplitEnds" alt="Saç Kırıkları" />
 
-        <video id="chat-vid-laugh" class="chat-stage-media chat-stage-video" src="videos/laugh.mp4" playsinline muted preload="auto"></video>
-        <video id="chat-vid-overthink" class="chat-stage-media chat-stage-video" src="videos/overthink.mp4" playsinline muted preload="auto"></video>
-        <video id="chat-vid-hair" class="chat-stage-media chat-stage-video" src="videos/hair.mp4" playsinline muted preload="auto"></video>
+        <video id="chat-vid-laugh" class="chat-stage-media chat-stage-video" src="videos/laugh.mp4" playsinline muted preload="auto" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='laugh.mp4';this.load();}"></video>
+        <video id="chat-vid-overthink" class="chat-stage-media chat-stage-video" src="videos/overthink.mp4" playsinline muted preload="auto" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='overthink.mp4';this.load();}"></video>
+        <video id="chat-vid-hair" class="chat-stage-media chat-stage-video" src="videos/hair.mp4" playsinline muted preload="auto" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='hair.mp4';this.load();}"></video>
         <div class="chat-stage-scrim"></div>
       </div>
 
@@ -5733,6 +5739,33 @@
       }
     }
 
+    let memoryUseFlatRoot = false;
+
+    function resolveMemorySrc(src) {
+      return memoryUseFlatRoot ? src.replace(/^memories\//, "") : src;
+    }
+
+    function fallbackMemoryMedia(el, origSrc) {
+      if (!el || el.dataset.fb) return;
+      el.dataset.fb = "1";
+      memoryUseFlatRoot = true;
+      const flat = origSrc.replace(/^memories\//, "");
+      if (flat !== origSrc) {
+        el.src = flat;
+        if (el.tagName === "VIDEO") {
+          try { el.load(); el.play(); } catch (_) {}
+        }
+      }
+    }
+
+    (function probeMemoriesFolderMode() {
+      try {
+        const probe = new Image();
+        probe.onerror = () => { memoryUseFlatRoot = true; };
+        probe.src = "memories/m01.jpg";
+      } catch (_) {}
+    })();
+
     function renderCurrentMemory(animate = true) {
       if (!MEMORIES_MEDIA.length) return;
       if (!memoryOrder.length) shuffleMemoriesDeck();
@@ -5748,11 +5781,12 @@
 
       const isVid = item.type === "video";
       box.classList.toggle("is-video", isVid);
+      const mediaSrc = resolveMemorySrc(item.src);
 
       const mediaHtml = isVid
-        ? `<video id="mem-active-video" src="${item.src}" controls playsinline autoplay loop muted></video>
+        ? `<video id="mem-active-video" src="${mediaSrc}" controls playsinline autoplay loop muted onerror="fallbackMemoryMedia(this, '${item.src}')"></video>
            <button type="button" class="mem-sound-btn" onclick="toggleMemVideoSound(this)">🔇 Sesi Aç</button>`
-        : `<img src="${item.src}" alt="${item.caption || 'Anı'}" loading="eager" />`;
+        : `<img src="${mediaSrc}" alt="${item.caption || 'Anı'}" loading="eager" onerror="fallbackMemoryMedia(this, '${item.src}')" />`;
 
       box.innerHTML = `${mediaHtml}
         <span class="mem-counter-badge">${memoryCursor + 1} / ${MEMORIES_MEDIA.length}</span>
@@ -5836,7 +5870,8 @@
           vidCount++;
           cell.innerHTML = `<div class="mem-grid-vid-tile"><span class="mem-vid-play">▶</span><span class="mem-vid-lbl">🎬 Video #${vidCount}</span></div>`;
         } else {
-          cell.innerHTML = `<img src="${item.src}" alt="Anı" loading="lazy" />`;
+          const mediaSrc = resolveMemorySrc(item.src);
+          cell.innerHTML = `<img src="${mediaSrc}" alt="Anı" loading="lazy" onerror="fallbackMemoryMedia(this, '${item.src}')" />`;
         }
         cell.onclick = () => {
           memoryCursor = pos;
